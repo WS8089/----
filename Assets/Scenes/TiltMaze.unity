@@ -11622,6 +11622,11 @@ MonoBehaviour:
   damage: {fileID: 1812216822}
   skills: {fileID: 1812216820}
   terrain: {fileID: 1812216819}
+  navTiltEnter: 10
+  navTiltRelease: 4
+  navRepeatDelay: 0.7
+  navRepeatInterval: 0.6
+  navInvert: 1
 --- !u!114 &1254301158
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13480,6 +13485,8 @@ MonoBehaviour:
   damage: {fileID: 1812216822}
   terrain: {fileID: 1812216819}
   feedback: {fileID: 1456738197}
+  keyboardInput: {fileID: 0}
+  udpInput: {fileID: 0}
   readyDuration: 0.8
 --- !u!82 &1456738202
 AudioSource:
@@ -13621,6 +13628,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BearPi.TiltMaze.UdpInputSource
   port: 9999
   staleTimeout: 0.3
+  logStats: 1
+  logPackets: 1
+  packetLogInterval: 0.2
   swapAxes: 0
   invertRoll: 0
   invertPitch: 0
@@ -13629,6 +13639,8 @@ MonoBehaviour:
   cameraKey: 118
   calibrateKey: 114
   pauseKey: 27
+  confirmKey: 13
+  backKey: 8
 --- !u!1 &1457104400
 GameObject:
   m_ObjectHideFlags: 0

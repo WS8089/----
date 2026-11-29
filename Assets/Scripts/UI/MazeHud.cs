@@ -37,6 +37,8 @@ namespace BearPi.TiltMaze
         private Button keyboardButton;
         private Button motionButton;
         private Label inputStatus;
+        private Label deviceToast;
+        private float toastUntil;
         private float nextRefresh;
 
         private readonly List<(Button button, Action action)> navItems = new();
@@ -59,6 +61,18 @@ namespace BearPi.TiltMaze
             keyboardButton = shell.Q<Button>("input-keyboard");
             motionButton = shell.Q<Button>("input-motion");
             inputStatus = shell.Q<Label>("input-status");
+            deviceToast = shell.Q<Label>("device-toast");
+            if (game.UdpSource != null)
+            {
+                game.UdpSource.DeviceConnectionChanged += OnDeviceConnectionChanged;
+                foreach (UdpInputSource.DeviceState dev in game.UdpSource.SnapshotDevices())
+                {
+                    if (dev.Online)
+                    {
+                        OnDeviceConnectionChanged(dev.DeviceId, true, dev.ReportedRole);
+                    }
+                }
+            }
             shell.Q<Label>("controls").text =
                 $"{bindings.MoveKeys}  Tilt   ·   {bindings.CameraKey}  View   ·   {bindings.CalibrateKey}  Center";
             shell.Q<Label>("menu-controls").text = $"{bindings.MoveKeys}  Tilt   ·   {bindings.CameraKey}  Change view";
@@ -90,8 +104,34 @@ namespace BearPi.TiltMaze
             {
                 game.StateChanged -= ShowState;
                 game.InputModeChanged -= OnInputModeChanged;
+                if (game.UdpSource != null)
+                {
+                    game.UdpSource.DeviceConnectionChanged -= OnDeviceConnectionChanged;
+                }
             }
             if (damage != null) damage.DurabilityChanged -= ShowDurability;
+        }
+
+        private void OnDeviceConnectionChanged(uint deviceId, bool connected, byte role)
+        {
+            if (deviceToast == null || game.UdpSource == null)
+            {
+                return;
+            }
+
+            string name = deviceId == game.UdpSource.MazeDeviceId
+                ? "Device 1"
+                : deviceId == game.UdpSource.BallDeviceId
+                    ? "Device 2"
+                    : $"Device 0x{deviceId:X8}";
+            string suffix = role == 1 ? " (master)" : role == 2 ? " (guest)" : string.Empty;
+
+            deviceToast.text = connected
+                ? $"{name} connected{suffix}"
+                : $"{name} disconnected";
+            deviceToast.EnableInClassList("toast-error", !connected);
+            deviceToast.RemoveFromClassList("hidden");
+            toastUntil = Time.unscaledTime + 2.5f;
         }
 
         private void OnKeyboardClicked()
@@ -121,9 +161,12 @@ namespace BearPi.TiltMaze
 
             bool keyboard = game.CurrentInputMode == InputMode.Keyboard;
             bool duel = game.DuelEnabled;
+            bool motionCoop = duel && game.MotionCoopAvailable && !keyboard;
             shell.Q<Label>("timer-caption").text = duel ? "TIME LEFT" : "TIME";
-            motionButton.SetEnabled(!duel);
-            shell.Q<Button>("game-mode").text = duel ? "Mode: Keyboard duel" : "Mode: Solo tilt";
+            motionButton.SetEnabled(!duel || game.MotionCoopAvailable);
+            shell.Q<Button>("game-mode").text = !duel
+                ? "Mode: Solo tilt"
+                : motionCoop ? "Mode: Motion co-op" : "Mode: Keyboard duel";
             shell.Q<Label>("menu-description").text = duel
                 ? $"Ball vs maze. Reach the goal in {game.RoundDuration:0} seconds. The maze wins if time or durability runs out, or the ball falls."
                 : "Tilt the board and guide the ball to the mint-green goal.";
@@ -139,6 +182,22 @@ namespace BearPi.TiltMaze
 
             if (duel)
             {
+                if (motionCoop)
+                {
+                    shell.Q<Label>("menu-controls").text =
+                        "Board A tilts maze   ·   Board B drives ball";
+                    shell.Q<Label>("controls").text =
+                        "A: tilt maze  ·  B: drive ball  ·  F1 confirm  ·  F2 back/exit";
+                    shell.Q<Label>("duel-roles").text =
+                        "Board A = maze   /   Board B = ball";
+                    UdpInputSource source = game.UdpSource;
+                    inputStatus.text = source == null
+                        ? "UDP source missing"
+                        : $"{source.FreshDeviceCount} boards   ·   " +
+                          (source.MasterDeviceId != 0 ? "master ready" : "waiting for master");
+                    return;
+                }
+
                 string roles = $"Ball: {bindings.BallKeys}   /   Maze: {bindings.TiltKeys}";
                 shell.Q<Label>("menu-controls").text = roles;
                 shell.Q<Label>("controls").text = $"Ball {bindings.BallKeys}  ·  Maze {bindings.TiltKeys}";
@@ -183,7 +242,13 @@ namespace BearPi.TiltMaze
 
             if (game.State == GameState.Playing)
             {
-                if ((game.LastInput.Button & MazeButton.Back) != 0)
+                MazeButton playing = game.LastInput.Button;
+                if ((playing & MazeButton.Exit) != 0)
+                {
+                    game.ReturnToMenu();
+                    return;
+                }
+                if ((playing & MazeButton.Back) != 0)
                 {
                     game.Pause();
                 }
@@ -195,7 +260,7 @@ namespace BearPi.TiltMaze
                 return;
             }
 
-            float pitch = game.LastInput.Pitch;
+            float pitch = game.LastInput.MenuPitch;
             int direction = 0;
             int sign = navInvert ? -1 : 1;
 
@@ -243,6 +308,10 @@ namespace BearPi.TiltMaze
             {
                 BackOut();
             }
+            else if ((buttons & MazeButton.Exit) != 0)
+            {
+                BackOut();
+            }
         }
 
         private void RebuildNavigation(GameState state)
@@ -273,7 +342,10 @@ namespace BearPi.TiltMaze
             else if (state is GameState.Completed or GameState.Failed)
             {
                 AddNav("retry", Retry);
-                if (game.DuelEnabled) AddNav("swap-roles", game.SwapRolesAndRetry);
+                if (game.DuelEnabled && game.CurrentInputMode == InputMode.Keyboard)
+                {
+                    AddNav("swap-roles", game.SwapRolesAndRetry);
+                }
                 AddNav("menu-back", game.ReturnToMenu);
             }
 
@@ -361,7 +433,9 @@ namespace BearPi.TiltMaze
             Visible("pause", state == GameState.Playing);
             Visible("ready", state == GameState.Ready);
             Visible("duel-roles", game.DuelEnabled);
-            Visible("swap-roles", game.DuelEnabled && (state is GameState.Failed or GameState.Completed));
+            Visible("swap-roles", game.DuelEnabled &&
+                game.CurrentInputMode == InputMode.Keyboard &&
+                (state is GameState.Failed or GameState.Completed));
             Visible("input-picker", !game.DuelEnabled);
             Visible("scrim", result);
             shell.Q<Label>("menu-level").text = level;
@@ -414,6 +488,12 @@ namespace BearPi.TiltMaze
         private void Update()
         {
             HandleMenuNavigation();
+
+            if (deviceToast != null && !deviceToast.ClassListContains("hidden") &&
+                Time.unscaledTime > toastUntil)
+            {
+                deviceToast.AddToClassList("hidden");
+            }
 
             if (Time.unscaledTime < nextRefresh) return;
             nextRefresh = Time.unscaledTime + 0.08f;
