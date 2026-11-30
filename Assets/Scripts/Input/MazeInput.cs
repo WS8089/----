@@ -8,7 +8,7 @@ namespace BearPi.TiltMaze
     public enum InputMode { Keyboard, Motion }
 
     [Flags]
-    public enum Gesture { None = 0, Brake = 1, Shield = 2 }
+    public enum Gesture { None = 0, Brake = 1, Shield = 2, Special = 4 }
 
     [Flags]
     public enum MazeButton
@@ -19,7 +19,8 @@ namespace BearPi.TiltMaze
         Pause = 4,
         Confirm = 8,
         Back = 16,
-        Exit = 32
+        Exit = 32,
+        Special = 64
     }
 
     // Attitude in degrees. Events are consumed on the first read after arrival.

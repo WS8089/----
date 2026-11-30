@@ -15,7 +15,8 @@ namespace BearPi.TiltMaze
     ///   uint32 buttons, uint32 deviceId, uint8 role, uint8 flags,
     ///   uint16 reserved
     ///
-    /// buttons bit0 = confirm (F1), bit1 = back (F2), bit2 = exit (F2 long).
+    /// buttons bit0 = confirm (F1), bit1 = back (F2), bit2 = exit (F2 long),
+    /// bit3 = special (F1 held + board flipped ~90 degrees).
     /// role: 0 unassigned, 1 master, 2 guest.
     ///
     /// Role commands are sent to each board on UDP 9998. The board reports
@@ -325,6 +326,11 @@ namespace BearPi.TiltMaze
             bool fresh = IsFresh(dev);
             MazeButton btn = MapButtons(buttons);
             Gesture gestures = Gesture.None;
+            if ((btn & MazeButton.Special) != 0)
+            {
+                gestures |= Gesture.Special;
+                Debug.Log($"[IMU] special action from 0x{deviceId:X8}");
+            }
             if (deviceId == masterDeviceId)
             {
                 btn |= KeyboardButtons();
@@ -559,6 +565,7 @@ namespace BearPi.TiltMaze
             if ((bits & 0x01u) != 0) buttons |= MazeButton.Confirm;
             if ((bits & 0x02u) != 0) buttons |= MazeButton.Back;
             if ((bits & 0x04u) != 0) buttons |= MazeButton.Exit;
+            if ((bits & 0x08u) != 0) buttons |= MazeButton.Special;
             return buttons;
         }
 

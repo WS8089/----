@@ -13395,6 +13395,7 @@ GameObject:
   - component: {fileID: 1456738198}
   - component: {fileID: 1456738201}
   - component: {fileID: 1456738205}
+  - component: {fileID: 1456738206}
   m_Layer: 0
   m_Name: 05  |  Game systems
   m_TagString: Untagged
@@ -13445,6 +13446,10 @@ MonoBehaviour:
     backward: 115
     left: 97
     right: 100
+    mazeForward: 273
+    mazeBackward: 274
+    mazeLeft: 276
+    mazeRight: 275
     brake: 32
     shield: 113
     camera: 118
@@ -13487,7 +13492,12 @@ MonoBehaviour:
   feedback: {fileID: 1456738197}
   keyboardInput: {fileID: 0}
   udpInput: {fileID: 0}
+  dualUdpInput: {fileID: 0}
   readyDuration: 0.8
+  duelEnabled: 0
+  preferMotionCoop: 1
+  roundDuration: 90
+  ballDrive: {fileID: 0}
 --- !u!82 &1456738202
 AudioSource:
   m_ObjectHideFlags: 0
@@ -13628,9 +13638,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BearPi.TiltMaze.UdpInputSource
   port: 9999
   staleTimeout: 0.3
+  masterTimeout: 1
+  disconnectTimeout: 1
   logStats: 1
-  logPackets: 1
-  packetLogInterval: 0.2
   swapAxes: 0
   invertRoll: 0
   invertPitch: 0
@@ -13641,6 +13651,21 @@ MonoBehaviour:
   pauseKey: 27
   confirmKey: 13
   backKey: 8
+--- !u!114 &1456738206
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1456738196}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b9f12d2967724a499674794d3535b9d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BearPi.TiltMaze.BearPiSoundLink
+  boardIp: 172.28.198.184
+  port: 9997
+  logCommands: 1
 --- !u!1 &1457104400
 GameObject:
   m_ObjectHideFlags: 0

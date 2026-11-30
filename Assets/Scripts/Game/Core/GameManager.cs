@@ -24,6 +24,7 @@ namespace BearPi.TiltMaze
 
         private IMazeInputSource input;
         private float readyRemaining;
+        private BearPiSoundLink soundLink;
 
         public event Action<GameState> StateChanged;
         public event Action<InputMode> InputModeChanged;
@@ -67,6 +68,13 @@ namespace BearPi.TiltMaze
                 : InputMode.Keyboard;
             if (udpInput != null) udpInput.Active = CurrentInputMode == InputMode.Motion;
             Debug.Log($"[TiltMaze] input mode -> {CurrentInputMode}");
+
+            soundLink = FindFirstObjectByType<BearPiSoundLink>();
+            if (soundLink == null)
+            {
+                soundLink = gameObject.AddComponent<BearPiSoundLink>();
+                Debug.Log("[SOUND] BearPiSoundLink added (broadcast 255.255.255.255:9997)");
+            }
 
             levels.GoalReached += Complete;
             damage.Depleted += OnDepleted;
@@ -258,6 +266,11 @@ namespace BearPi.TiltMaze
             levels.Current.Tilt.AcceptingTilt = false;
             skills.StopSkills();
             SetState(outcome);
+            if (soundLink != null)
+            {
+                if (outcome == GameState.Completed) soundLink.SendWorldClear();
+                else soundLink.SendDeath();
+            }
             feedback.Publish(outcome == GameState.Completed ? FeedbackKind.Completed : FeedbackKind.Failed,
                 levels.Ball.Body.position);
         }
