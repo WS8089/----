@@ -14,14 +14,17 @@ namespace BearPi.TiltMaze
         [SerializeField] private GameFeedback feedback;
         [SerializeField] private KeyboardInputSource keyboardInput;
         [SerializeField] private UdpInputSource udpInput;
+        [SerializeField] private DualUdpInputSource dualUdpInput;
         [SerializeField, Min(0f)] private float readyDuration = 0.8f;
         [Header("Keyboard duel")]
         [SerializeField] private bool duelEnabled;
+        [SerializeField] private bool preferMotionCoop = true;
         [SerializeField, Min(1f)] private float roundDuration = 90f;
         [SerializeField] private BallDriveController ballDrive;
 
         private IMazeInputSource input;
         private float readyRemaining;
+        private BearPiSoundLink soundLink;
 
         public event Action<GameState> StateChanged;
         public event Action<InputMode> InputModeChanged;
@@ -33,6 +36,7 @@ namespace BearPi.TiltMaze
         public InputMode CurrentInputMode { get; private set; }
         public UdpInputSource UdpSource => udpInput;
         public bool DuelEnabled => duelEnabled;
+        public bool MotionCoopAvailable => dualUdpInput != null;
         public float TimeRemaining => Mathf.Max(0f, roundDuration - Elapsed);
         public float RoundDuration => roundDuration;
 
@@ -42,14 +46,35 @@ namespace BearPi.TiltMaze
             if (udpInput == null) udpInput = GetComponent<UdpInputSource>();
             if (ballDrive == null) ballDrive = levels.Ball.GetComponent<BallDriveController>();
             if (ballDrive == null) ballDrive = levels.Ball.gameObject.AddComponent<BallDriveController>();
+
+            if (duelEnabled && preferMotionCoop && udpInput != null)
+            {
+                if (dualUdpInput == null) dualUdpInput = gameObject.AddComponent<DualUdpInputSource>();
+                dualUdpInput.Initialize(udpInput);
+            }
+
             keyboardInput?.ConfigureDuel(duelEnabled);
-            if (duelEnabled && inputSource is not MockInputSource) inputSource = keyboardInput;
+            if (duelEnabled && inputSource is not MockInputSource)
+            {
+                bool motionReady = dualUdpInput != null && udpInput != null &&
+                                   udpInput.FreshDeviceCount >= 1;
+                inputSource = motionReady ? dualUdpInput : keyboardInput;
+            }
 
             input = (IMazeInputSource)inputSource;
             if (input == null) input = keyboardInput;
-            CurrentInputMode = input is UdpInputSource ? InputMode.Motion : InputMode.Keyboard;
+            CurrentInputMode = input is UdpInputSource or DualUdpInputSource
+                ? InputMode.Motion
+                : InputMode.Keyboard;
             if (udpInput != null) udpInput.Active = CurrentInputMode == InputMode.Motion;
             Debug.Log($"[TiltMaze] input mode -> {CurrentInputMode}");
+
+            soundLink = FindFirstObjectByType<BearPiSoundLink>();
+            if (soundLink == null)
+            {
+                soundLink = gameObject.AddComponent<BearPiSoundLink>();
+                Debug.Log("[SOUND] BearPiSoundLink added (broadcast 255.255.255.255:9997)");
+            }
 
             levels.GoalReached += Complete;
             damage.Depleted += OnDepleted;
@@ -63,13 +88,26 @@ namespace BearPi.TiltMaze
         /// </summary>
         public bool SetInputMode(InputMode mode)
         {
-            if (duelEnabled && mode == InputMode.Motion) return false;
+            if (duelEnabled && mode == InputMode.Motion &&
+                (dualUdpInput == null || udpInput == null || udpInput.FreshDeviceCount < 1))
+            {
+                return false;
+            }
+
             if (mode == InputMode.Motion)
             {
-                if (udpInput == null) udpInput = GetComponent<UdpInputSource>();
-                if (udpInput == null) return false;
-                inputSource = udpInput;
-                input = udpInput;
+                if (duelEnabled && dualUdpInput != null)
+                {
+                    inputSource = dualUdpInput;
+                    input = dualUdpInput;
+                }
+                else
+                {
+                    if (udpInput == null) udpInput = GetComponent<UdpInputSource>();
+                    if (udpInput == null) return false;
+                    inputSource = udpInput;
+                    input = udpInput;
+                }
             }
             else
             {
@@ -90,8 +128,17 @@ namespace BearPi.TiltMaze
         {
             if (State != GameState.MainMenu || (enabled && ballDrive == null)) return;
             duelEnabled = enabled;
+
+            if (enabled && preferMotionCoop && dualUdpInput == null && udpInput != null)
+            {
+                dualUdpInput = gameObject.AddComponent<DualUdpInputSource>();
+                dualUdpInput.Initialize(udpInput);
+            }
+
             keyboardInput.ConfigureDuel(enabled);
-            if (enabled) SetInputMode(InputMode.Keyboard);
+            bool motionReady = enabled && dualUdpInput != null && udpInput != null &&
+                               udpInput.FreshDeviceCount >= 1;
+            SetInputMode(motionReady ? InputMode.Motion : InputMode.Keyboard);
             ballDrive?.StopDrive();
             SetState(GameState.MainMenu);
         }
@@ -219,6 +266,11 @@ namespace BearPi.TiltMaze
             levels.Current.Tilt.AcceptingTilt = false;
             skills.StopSkills();
             SetState(outcome);
+            if (soundLink != null)
+            {
+                if (outcome == GameState.Completed) soundLink.SendWorldClear();
+                else soundLink.SendDeath();
+            }
             feedback.Publish(outcome == GameState.Completed ? FeedbackKind.Completed : FeedbackKind.Failed,
                 levels.Ball.Body.position);
         }

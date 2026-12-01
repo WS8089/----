@@ -8,7 +8,7 @@ namespace BearPi.TiltMaze
     public enum InputMode { Keyboard, Motion }
 
     [Flags]
-    public enum Gesture { None = 0, Brake = 1, Shield = 2 }
+    public enum Gesture { None = 0, Brake = 1, Shield = 2, Special = 4 }
 
     [Flags]
     public enum MazeButton
@@ -18,7 +18,9 @@ namespace BearPi.TiltMaze
         Calibrate = 2,
         Pause = 4,
         Confirm = 8,
-        Back = 16
+        Back = 16,
+        Exit = 32,
+        Special = 64
     }
 
     // Attitude in degrees. Events are consumed on the first read after arrival.
@@ -30,9 +32,11 @@ namespace BearPi.TiltMaze
         public readonly MazeButton Button;
         public readonly ConnectionStatus ConnectionStatus;
         public readonly Vector2 BallMovement;
+        public readonly float MenuPitch;
 
         public MazeInput(float roll, float pitch, Gesture gesture, MazeButton button,
-            ConnectionStatus connectionStatus, Vector2 ballMovement = default)
+            ConnectionStatus connectionStatus, Vector2 ballMovement = default,
+            float menuPitch = float.NaN)
         {
             Roll = roll;
             Pitch = pitch;
@@ -40,6 +44,7 @@ namespace BearPi.TiltMaze
             Button = button;
             ConnectionStatus = connectionStatus;
             BallMovement = Vector2.ClampMagnitude(ballMovement, 1f);
+            MenuPitch = float.IsNaN(menuPitch) ? pitch : menuPitch;
         }
     }
 

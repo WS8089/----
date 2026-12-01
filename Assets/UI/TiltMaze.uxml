@@ -1,6 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="TiltMaze.uss" />
     <ui:VisualElement name="shell" class="shell" picking-mode="Ignore">
+        <ui:Label name="device-toast" text="" class="device-toast hidden" picking-mode="Ignore" />
         <ui:VisualElement name="menu" class="menu">
             <ui:Label text="BEARPI" class="eyebrow accent" />
             <ui:Label text="Tilt Maze" class="game-title" />

@@ -209,3 +209,24 @@
     border-width: 2px;
     border-color: #ffffff;
 }
+
+.device-toast {
+    position: absolute;
+    top: 16px;
+    left: 30%;
+    right: 30%;
+    padding: 7px 14px;
+    border-width: 1px;
+    border-color: #75f1c0;
+    border-radius: 8px;
+    background-color: #10241f;
+    color: #eafff6;
+    font-size: 15px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.device-toast.toast-error {
+    border-color: #ff8a8a;
+    color: #ffd9d9;
+}
