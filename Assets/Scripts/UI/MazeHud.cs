@@ -40,6 +40,9 @@ namespace BearPi.TiltMaze
         private Label deviceToast;
         private float toastUntil;
         private float nextRefresh;
+        private VisualElement levelSelect;
+        private VisualElement levelButtons;
+        private bool levelSelectOpen;
 
         private readonly List<(Button button, Action action)> navItems = new();
         private int navIndex;
@@ -62,6 +65,11 @@ namespace BearPi.TiltMaze
             motionButton = shell.Q<Button>("input-motion");
             inputStatus = shell.Q<Label>("input-status");
             deviceToast = shell.Q<Label>("device-toast");
+            levelSelect = shell.Q("level-select");
+            levelButtons = shell.Q("level-buttons");
+            shell.Q<Button>("levels").clicked += ToggleLevelSelect;
+            shell.Q<Button>("level-back").clicked += CloseLevelSelect;
+            BuildLevelButtons();
             if (game.UdpSource != null)
             {
                 game.UdpSource.DeviceConnectionChanged += OnDeviceConnectionChanged;
@@ -146,7 +154,9 @@ namespace BearPi.TiltMaze
         {
             if (!game.SetInputMode(InputMode.Motion) && inputStatus != null)
             {
-                inputStatus.text = "UDP source missing";
+                inputStatus.text = game.TwoPlayer
+                    ? "Connect two boards first"
+                    : "UDP source missing";
             }
         }
 
@@ -161,15 +171,19 @@ namespace BearPi.TiltMaze
 
             bool keyboard = game.CurrentInputMode == InputMode.Keyboard;
             bool duel = game.DuelEnabled;
-            bool motionCoop = duel && game.MotionCoopAvailable && !keyboard;
+            bool coop = game.CoopEnabled;
+            bool motionCoop = (duel || coop) && game.MotionCoopAvailable && !keyboard;
             shell.Q<Label>("timer-caption").text = duel ? "TIME LEFT" : "TIME";
-            motionButton.SetEnabled(!duel || game.MotionCoopAvailable);
-            shell.Q<Button>("game-mode").text = !duel
-                ? "Mode: Solo tilt"
+            motionButton.SetEnabled(!game.TwoPlayer || game.MotionCoopAvailable);
+            shell.Q<Button>("game-mode").text = coop
+                ? "Mode: Co-op"
+                : !duel ? "Mode: Solo tilt"
                 : motionCoop ? "Mode: Motion co-op" : "Mode: Keyboard duel";
-            shell.Q<Label>("menu-description").text = duel
-                ? $"Ball vs maze. Reach the goal in {game.RoundDuration:0} seconds. The maze wins if time or durability runs out, or the ball falls."
-                : "Tilt the board and guide the ball to the mint-green goal.";
+            shell.Q<Label>("menu-description").text = coop
+                ? "Two boards, one goal. Board A tilts the maze, board B drives the ball. No timer."
+                : duel
+                    ? $"Ball vs maze. Reach the goal in {game.RoundDuration:0} seconds. The maze wins if time or durability runs out, or the ball falls."
+                    : "Tilt the board and guide the ball to the mint-green goal.";
             keyboardButton.EnableInClassList("selected", keyboard);
             motionButton.EnableInClassList("selected", !keyboard);
 
@@ -179,6 +193,32 @@ namespace BearPi.TiltMaze
             shell.Q<Label>("menu-controls").text = keyboard
                 ? $"{bindings.MoveKeys}  Tilt   ·   {bindings.CameraKey}  Change view"
                 : "Tilt the BearPi board to steer";
+
+            if (coop)
+            {
+                if (motionCoop)
+                {
+                    shell.Q<Label>("menu-controls").text =
+                        "Board A tilts maze   ·   Board B drives ball";
+                    shell.Q<Label>("controls").text =
+                        "A: tilt maze  ·  B: drive ball  ·  V view  ·  R center";
+                    UdpInputSource source = game.UdpSource;
+                    inputStatus.text = source == null
+                        ? "UDP source missing"
+                        : source.FreshDeviceCount >= 2
+                            ? $"{source.FreshDeviceCount} boards   ·   ready"
+                            : $"{source.FreshDeviceCount} boards   ·   waiting for two players";
+                }
+                else
+                {
+                    string roles = $"Ball: {bindings.BallKeys}   /   Maze: {bindings.TiltKeys}";
+                    shell.Q<Label>("menu-controls").text = roles;
+                    shell.Q<Label>("controls").text =
+                        $"Ball {bindings.BallKeys}  ·  Maze {bindings.TiltKeys}  ·  V view";
+                    inputStatus.text = "WASD drives the ball · arrow keys tilt the maze";
+                }
+                return;
+            }
 
             if (duel)
             {
@@ -322,14 +362,30 @@ namespace BearPi.TiltMaze
             navDir = 0;
             navHold = 0f;
 
+            if (state == GameState.MainMenu && levelSelectOpen)
+            {
+                for (int i = 0; i < levels.Count; i++)
+                {
+                    int index = i;
+                    AddNav($"level-{i + 1:00}", () => StartLevel(index));
+                }
+                AddNav("level-back", CloseLevelSelect);
+                HighlightNavigation();
+                return;
+            }
+
             if (state == GameState.MainMenu)
             {
-                AddNav("game-mode", () => game.SetDuelEnabled(!game.DuelEnabled));
+                if (!game.CoopEnabled)
+                {
+                    AddNav("game-mode", () => game.SetDuelEnabled(!game.DuelEnabled));
+                }
                 if (!game.DuelEnabled)
                 {
                     AddNav("input-keyboard", () => game.SetInputMode(InputMode.Keyboard));
                     AddNav("input-motion", () => game.SetInputMode(InputMode.Motion));
                 }
+                AddNav("levels", ToggleLevelSelect);
                 AddNav("start", game.StartGame);
                 AddNav("exit", game.Quit);
             }
@@ -377,6 +433,12 @@ namespace BearPi.TiltMaze
 
         private void BackOut()
         {
+            if (levelSelectOpen)
+            {
+                CloseLevelSelect();
+                return;
+            }
+
             if (game.State == GameState.MainMenu)
             {
                 game.Quit();
@@ -410,6 +472,49 @@ namespace BearPi.TiltMaze
             shell.Q<Button>("debug-toggle").text = narrow ? "Info" : "Input diagnostics";
         }
 
+        private void BuildLevelButtons()
+        {
+            if (levelButtons == null) return;
+            levelButtons.Clear();
+            for (int i = 0; i < levels.Count; i++)
+            {
+                int index = i;
+                var button = new Button(() => StartLevel(index))
+                {
+                    name = $"level-{i + 1:00}",
+                    text = $"{i + 1:00}  {levels.TitleAt(i)}"
+                };
+                button.AddToClassList("action");
+                button.AddToClassList("secondary");
+                button.AddToClassList("level-button");
+                levelButtons.Add(button);
+            }
+        }
+
+        private void ToggleLevelSelect()
+        {
+            if (game.State != GameState.MainMenu) return;
+            levelSelectOpen = !levelSelectOpen;
+            if (levelSelect != null)
+                levelSelect.EnableInClassList("hidden", !levelSelectOpen);
+            RebuildNavigation(game.State);
+        }
+
+        private void CloseLevelSelect()
+        {
+            levelSelectOpen = false;
+            if (levelSelect != null) levelSelect.AddToClassList("hidden");
+            if (game != null && game.State == GameState.MainMenu)
+                RebuildNavigation(game.State);
+        }
+
+        private void StartLevel(int index)
+        {
+            levelSelectOpen = false;
+            if (levelSelect != null) levelSelect.AddToClassList("hidden");
+            game.StartAt(index);
+        }
+
         private void ToggleDiagnostics()
         {
             debugCard.ToggleInClassList("hidden");
@@ -427,6 +532,11 @@ namespace BearPi.TiltMaze
         {
             bool menu = state == GameState.MainMenu;
             bool result = state is GameState.Paused or GameState.Completed or GameState.Failed;
+            if (state != GameState.MainMenu && levelSelectOpen)
+            {
+                levelSelectOpen = false;
+                if (levelSelect != null) levelSelect.AddToClassList("hidden");
+            }
             string level = $"{levels.Index + 1:00}  /  {levels.Current.Title}";
             Visible("menu", menu);
             Visible("hud", !menu);
@@ -438,9 +548,14 @@ namespace BearPi.TiltMaze
                 (state is GameState.Failed or GameState.Completed));
             Visible("input-picker", !game.DuelEnabled);
             Visible("scrim", result);
+            shell.Q<Button>("game-mode").style.display =
+                game.CoopEnabled ? DisplayStyle.None : DisplayStyle.Flex;
             shell.Q<Label>("menu-level").text = level;
-            shell.Q<Label>("hud-level").text = game.DuelEnabled ? "BALL vs MAZE" : level;
-            shell.Q<Label>("ready").text = game.DuelEnabled ? "Both players ready?" : "Get ready";
+            shell.Q<Label>("hud-level").text = game.CoopEnabled
+                ? $"{level}  ·  CO-OP"
+                : game.DuelEnabled ? "BALL vs MAZE" : level;
+            shell.Q<Label>("ready").text = game.DuelEnabled ? "Both players ready?"
+                : game.CoopEnabled ? "Two boards ready?" : "Get ready";
 
             if (result)
             {

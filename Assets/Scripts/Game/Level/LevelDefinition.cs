@@ -9,6 +9,7 @@ namespace BearPi.TiltMaze
         [SerializeField] private Transform spawn;
         [SerializeField] private GoalTrigger goal;
         [SerializeField] private MechanismManager mechanisms;
+        [SerializeField] private GadgetRig gadgets;
         [SerializeField] private float fallHeight = 4.5f;
         [SerializeField] private Vector2 boardSize = new(19.25f, 15.75f);
 
@@ -16,6 +17,7 @@ namespace BearPi.TiltMaze
         public MazeTiltController Tilt => tilt;
         public GoalTrigger Goal => goal;
         public MechanismManager Mechanisms => mechanisms;
+        public GadgetRig Gadgets => gadgets;
         public Vector2 BoardSize => boardSize;
         public float FallY => tilt.Body.position.y - fallHeight;
 

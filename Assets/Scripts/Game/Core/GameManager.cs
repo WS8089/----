@@ -21,6 +21,8 @@ namespace BearPi.TiltMaze
         [SerializeField] private bool preferMotionCoop = true;
         [SerializeField, Min(1f)] private float roundDuration = 90f;
         [SerializeField] private BallDriveController ballDrive;
+        [Header("Co-op")]
+        [SerializeField] private bool coopEnabled;
 
         private IMazeInputSource input;
         private float readyRemaining;
@@ -36,9 +38,12 @@ namespace BearPi.TiltMaze
         public InputMode CurrentInputMode { get; private set; }
         public UdpInputSource UdpSource => udpInput;
         public bool DuelEnabled => duelEnabled;
+        public bool CoopEnabled => coopEnabled;
+        public bool TwoPlayer => duelEnabled || coopEnabled;
         public bool MotionCoopAvailable => dualUdpInput != null;
         public float TimeRemaining => Mathf.Max(0f, roundDuration - Elapsed);
         public float RoundDuration => roundDuration;
+        private int RequiredBoards => coopEnabled ? 2 : 1;
 
         private void Start()
         {
@@ -47,17 +52,17 @@ namespace BearPi.TiltMaze
             if (ballDrive == null) ballDrive = levels.Ball.GetComponent<BallDriveController>();
             if (ballDrive == null) ballDrive = levels.Ball.gameObject.AddComponent<BallDriveController>();
 
-            if (duelEnabled && preferMotionCoop && udpInput != null)
+            if (TwoPlayer && preferMotionCoop && udpInput != null)
             {
                 if (dualUdpInput == null) dualUdpInput = gameObject.AddComponent<DualUdpInputSource>();
                 dualUdpInput.Initialize(udpInput);
             }
 
-            keyboardInput?.ConfigureDuel(duelEnabled);
-            if (duelEnabled && inputSource is not MockInputSource)
+            keyboardInput?.ConfigureDuel(TwoPlayer);
+            if (TwoPlayer && inputSource is not MockInputSource)
             {
                 bool motionReady = dualUdpInput != null && udpInput != null &&
-                                   udpInput.FreshDeviceCount >= 1;
+                                   udpInput.FreshDeviceCount >= RequiredBoards;
                 inputSource = motionReady ? dualUdpInput : keyboardInput;
             }
 
@@ -88,15 +93,16 @@ namespace BearPi.TiltMaze
         /// </summary>
         public bool SetInputMode(InputMode mode)
         {
-            if (duelEnabled && mode == InputMode.Motion &&
-                (dualUdpInput == null || udpInput == null || udpInput.FreshDeviceCount < 1))
+            if (TwoPlayer && mode == InputMode.Motion &&
+                (dualUdpInput == null || udpInput == null ||
+                 udpInput.FreshDeviceCount < RequiredBoards))
             {
                 return false;
             }
 
             if (mode == InputMode.Motion)
             {
-                if (duelEnabled && dualUdpInput != null)
+                if (TwoPlayer && dualUdpInput != null)
                 {
                     inputSource = dualUdpInput;
                     input = dualUdpInput;
@@ -126,6 +132,7 @@ namespace BearPi.TiltMaze
 
         public void SetDuelEnabled(bool enabled)
         {
+            if (coopEnabled) return;
             if (State != GameState.MainMenu || (enabled && ballDrive == null)) return;
             duelEnabled = enabled;
 
@@ -190,7 +197,7 @@ namespace BearPi.TiltMaze
             }
             skills.Handle(LastInput.Gesture);
             var tilt = levels.Current.Tilt;
-            if (duelEnabled) ballDrive.SetDrive(LastInput.BallMovement, tilt.Body.rotation * Vector3.up);
+            if (TwoPlayer) ballDrive.SetDrive(LastInput.BallMovement, tilt.Body.rotation * Vector3.up);
             tilt.SetAttitude(LastInput);
             if ((LastInput.Button & MazeButton.Calibrate) != 0) tilt.Calibrate(LastInput);
             if ((LastInput.Button & MazeButton.Camera) != 0) cameras.Cycle();
@@ -200,6 +207,7 @@ namespace BearPi.TiltMaze
         }
 
         public void StartGame() => Begin(0);
+        public void StartAt(int index) => Begin(index);
         public void Retry() => Begin(levels.Index);
 
         public void NextOrRetry()

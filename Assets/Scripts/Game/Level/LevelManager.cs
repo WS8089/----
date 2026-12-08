@@ -11,6 +11,9 @@ namespace BearPi.TiltMaze
         public event Action GoalReached;
         public LevelDefinition Current => levels[Index];
         public BallController Ball => ball;
+        public int Count => levels.Length;
+        public string TitleAt(int index) =>
+            levels[Mathf.Clamp(index, 0, levels.Length - 1)].Title;
         public int Index { get; private set; }
         public bool HasNext => Index + 1 < levels.Length;
 
@@ -31,6 +34,7 @@ namespace BearPi.TiltMaze
             Current.Tilt.ResetTilt();
             ball.ResetAt(Current.SpawnPosition);
             Current.Mechanisms?.ResetMechanisms();
+            Current.Gadgets?.ResetGadgets();
         }
 
         private void OnGoal(BallController reached)
