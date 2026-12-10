@@ -1,10 +1,10 @@
 # BearPi Tilt Maze
 
-> **分支 `ZHX`：双人机关迷宫**
+> **分支 `ZHX`：双人合作 + 单人模式**
 >
 > 克隆：`git clone -b ZHX https://github.com/WS8089/----.git`
 >
-> 用 **Unity 6000.6.10f1** 打开，双击 `Assets/Scenes/TiltMazeCoop.unity`。主菜单 **Select level** 可直接选五关；WASD 控球、方向键倾斜；双板时 A 板倾斜、B 板控球。关卡机制、坐标和验证见 [Docs/LevelPack.md](Docs/LevelPack.md)。
+> 用 **Unity 6000.6.10f1** 打开，双击 `Assets/Scenes/TiltMazeCoop.unity`。主菜单 **Mode** 按钮切换 **Co-op / Solo**：Co-op 5 关（A 板倾斜、B 板控球），Solo 3 关（只倾斜，把球滚到终点）。**Select level** 选当前模式的关卡。关卡机制、坐标和验证见 [Docs/LevelPack.md](Docs/LevelPack.md)。
 
 用键盘倾斜三维迷宫，控制球在重力作用下滚动，穿过冰面、水域、湿滑路段、升降门和移动陷阱，抵达薄荷绿终点。原型内含一张关卡 **Switchback**。
 

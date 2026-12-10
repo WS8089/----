@@ -39,6 +39,8 @@ namespace BearPi.TiltMaze
         public UdpInputSource UdpSource => udpInput;
         public bool DuelEnabled => duelEnabled;
         public bool CoopEnabled => coopEnabled;
+        public bool CoopAvailable => levels != null && levels.HasCoopLevels;
+        public bool SoloAvailable => levels != null && levels.HasSoloLevels;
         public bool TwoPlayer => duelEnabled || coopEnabled;
         public bool MotionCoopAvailable => dualUdpInput != null;
         public float TimeRemaining => Mathf.Max(0f, roundDuration - Elapsed);
@@ -51,6 +53,8 @@ namespace BearPi.TiltMaze
             if (udpInput == null) udpInput = GetComponent<UdpInputSource>();
             if (ballDrive == null) ballDrive = levels.Ball.GetComponent<BallDriveController>();
             if (ballDrive == null) ballDrive = levels.Ball.gameObject.AddComponent<BallDriveController>();
+
+            if (!levels.SetMode(coopEnabled)) coopEnabled = levels.CoopMode;
 
             if (TwoPlayer && preferMotionCoop && udpInput != null)
             {
@@ -132,7 +136,7 @@ namespace BearPi.TiltMaze
 
         public void SetDuelEnabled(bool enabled)
         {
-            if (coopEnabled) return;
+            if (coopEnabled || CoopAvailable) return;
             if (State != GameState.MainMenu || (enabled && ballDrive == null)) return;
             duelEnabled = enabled;
 
@@ -147,6 +151,42 @@ namespace BearPi.TiltMaze
                                udpInput.FreshDeviceCount >= 1;
             SetInputMode(motionReady ? InputMode.Motion : InputMode.Keyboard);
             ballDrive?.StopDrive();
+            SetState(GameState.MainMenu);
+        }
+
+        /// <summary>Switches between the two-player co-op pack and the solo tilt pack.</summary>
+        public void SetCoopEnabled(bool enabled)
+        {
+            if (State != GameState.MainMenu) return;
+            if (enabled == coopEnabled) return;
+            if (enabled && !CoopAvailable) return;
+            if (!enabled && !SoloAvailable) return;
+
+            coopEnabled = enabled;
+            if (!enabled) duelEnabled = false;
+
+            if (enabled && preferMotionCoop && dualUdpInput == null && udpInput != null)
+            {
+                dualUdpInput = gameObject.AddComponent<DualUdpInputSource>();
+                dualUdpInput.Initialize(udpInput);
+            }
+
+            keyboardInput.ConfigureDuel(TwoPlayer);
+            bool motionReady = enabled
+                ? dualUdpInput != null && udpInput != null &&
+                  udpInput.FreshDeviceCount >= RequiredBoards
+                : udpInput != null && udpInput.FreshDeviceCount >= 1;
+            // Keep an explicitly injected test input adapter alive.
+            if (inputSource is not MockInputSource)
+                SetInputMode(motionReady ? InputMode.Motion : InputMode.Keyboard);
+            ballDrive?.StopDrive();
+
+            if (!levels.SetMode(coopEnabled))
+            {
+                coopEnabled = levels.CoopMode;
+                keyboardInput.ConfigureDuel(TwoPlayer);
+            }
+
             SetState(GameState.MainMenu);
         }
 

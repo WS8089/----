@@ -57,11 +57,19 @@ namespace BearPi.TiltMaze.Editor
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var mats = LoadMaterials();
 
-            var boards = new LevelDefinition[LevelCatalog.Levels.Length];
+            var coopSpecs = LevelCatalog.Levels;
+            var soloSpecs = SoloLevelCatalog.Levels;
+            var boards = new LevelDefinition[coopSpecs.Length + soloSpecs.Length];
             var rigs = new GadgetRig[boards.Length];
             var actuators = new MechanismActuator[boards.Length][];
-            for (int i = 0; i < boards.Length; i++)
-                boards[i] = BuildBoard(LevelCatalog.Levels[i], mats, i, out rigs[i], out actuators[i]);
+            for (int i = 0; i < coopSpecs.Length; i++)
+                boards[i] = BuildBoard(coopSpecs[i], mats, i, true, out rigs[i], out actuators[i]);
+            for (int i = 0; i < soloSpecs.Length; i++)
+            {
+                int index = coopSpecs.Length + i;
+                boards[index] = BuildBoard(soloSpecs[i], mats, index, false,
+                    out rigs[index], out actuators[index]);
+            }
 
             // Keep the scene view readable and stop inactive levels from
             // contributing colliders: only the first board is visible in the
@@ -105,6 +113,7 @@ namespace BearPi.TiltMaze.Editor
             var levels = session.AddComponent<LevelManager>();
             Assign(levels, "ball", ball);
             AssignList(levels, "levels", boards);
+            Assign(levels, "coopMode", true);
             Assign(cameras, "levels", levels);
 
             var feedback = session.AddComponent<GameFeedback>();
@@ -143,7 +152,7 @@ namespace BearPi.TiltMaze.Editor
             Debug.Log($"Co-op level pack saved to {ScenePath} with {boards.Length} levels.");
         }
 
-        private static LevelDefinition BuildBoard(LevelSpec spec, Mats mats, int index,
+        private static LevelDefinition BuildBoard(LevelSpec spec, Mats mats, int index, bool coop,
             out GadgetRig rig, out MechanismActuator[] levelActuators)
         {
             var board = new GameObject($"Level {index + 1:00} | {spec.title}");
@@ -310,6 +319,7 @@ namespace BearPi.TiltMaze.Editor
             var level = board.AddComponent<LevelDefinition>();
             Assign(level,
                 "title", spec.title,
+                "coop", coop,
                 "tilt", tilt,
                 "spawn", spawn,
                 "goal", goal,

@@ -5,6 +5,7 @@ namespace BearPi.TiltMaze
     public sealed class LevelDefinition : MonoBehaviour
     {
         [SerializeField] private string title = "Switchback";
+        [SerializeField] private bool coop;
         [SerializeField] private MazeTiltController tilt;
         [SerializeField] private Transform spawn;
         [SerializeField] private GoalTrigger goal;
@@ -14,6 +15,7 @@ namespace BearPi.TiltMaze
         [SerializeField] private Vector2 boardSize = new(19.25f, 15.75f);
 
         public string Title => title;
+        public bool Coop => coop;
         public MazeTiltController Tilt => tilt;
         public GoalTrigger Goal => goal;
         public MechanismManager Mechanisms => mechanisms;

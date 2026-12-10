@@ -1,6 +1,6 @@
-# BearPi Tilt Maze · 双人合作关卡包 v5（分支迷宫 + 选关 + 试玩红框改动）
+# BearPi Tilt Maze · 合作 + 单人关卡包 v6（分支迷宫 + 模式选择）
 
-> 分支 `ZHX` · 2026-12-08 · 当前场景 `Assets/Scenes/TiltMazeCoop.unity`。按你选的 **C**：保持 17×13 方块墙和球的尺度，把五张蓝本改成分叉/死路更多的迷宫，而不是一条走廊走到底。
+> 分支 `ZHX` · 2026-12-10 · 当前场景 `Assets/Scenes/TiltMazeCoop.unity`。保留 5 张双人合作关，新增 **3 张单人模式**关；主菜单 **Mode** 按钮切换 **Co-op / Solo**，**Select level** 只显示当前模式的关卡。
 
 ![五关总览](LevelPack/overview.png)
 
@@ -13,13 +13,13 @@
 - 多路线关改用 `validate_routes`：**每条路线至少有一个硬机关**；不再要求“每个机关单独失效都走不通”（有岔路时那反而会禁止路线选择）。
 - 选关界面在主菜单，可直接进任意一关。
 
-## 0.1 试玩与选关
+## 0.1 试玩、模式与选关
 
 1. Unity 里等编译完，打开 `Assets/Scenes/TiltMazeCoop.unity`，或菜单 **Tilt Maze → Open Co-op Scene**。
-2. 主菜单新增 **Select level**：点开后是 01–05 五关按钮；鼠标点，或用倾斜 + F1/F2 在菜单里选，Back 返回。
-3. Play → 选关 → **Start**（或直接点关卡按钮进入）。
-4. 键盘：WASD 控球 / 方向键倾斜；双板：A 板倾斜、B 板控球。
-5. 合作模式不计时；`Level 02–05` 在 Hierarchy 里默认停用，切关自动打开。
+2. 主菜单 **Mode** 按钮切换 **Co-op / Solo**：Co-op 5 关、Solo 3 关；**Select level** 随模式重建按钮。
+3. Play → 选模式/关卡 → **Start**（或直接点关卡按钮进入）。
+4. 键盘：**Solo 只用 WASD/方向键倾斜**，让球滚到终点；**Co-op** WASD 控球 / 方向键倾斜，双板 A 板倾斜、B 板控球。
+5. 合作/单人均不计时；未选中的棋盘在 Hierarchy 里默认停用，切关自动打开。
 
 ## 1. 五种分支迷宫
 
@@ -34,6 +34,24 @@
 - 5×5/7×3 的迷宫在 17×13 棋盘里居中；空白处是墙，不是可走区。
 - 配重箱仍放在死路/边带小室里：球可以进去看，但门在主解或新路上。
 - 可移动墙的壁龛是封闭 1 格凹槽；门格东/西必须是墙。这两条仍由 `strict.py` 强制。
+
+## 1.5 三张单人模式地图
+
+单人模式**只有一个输入**：倾斜迷宫，让球在重力下滚到终点；没有第二个人控球，也没有计时。三张图用同一套方块墙/地形，但机关以**轨道墙 + 限时门 + 扫障 + 冰/水**为主，不依赖双人配合。
+
+| # | 名称 | 内圈 | 开局/终点 | 机关 |
+|---|------|------|-----------|------|
+| S01 | RIDGE 山脊 | 7×5 | 左下 → 右上 | 轨道墙 + 2 限时门 + 扫障 + 冰/水 |
+| S02 | BASIN 盆地 | 5×5 | 左下 → 右上 | 轨道墙 + 2 限时门 + 扫障 + 冰/水 |
+| S03 | LADDER 梯田 | 7×3 | 左下 → 右上 | 轨道墙 + 2 限时门 + 扫障 + 冰/水 |
+
+![S01 RIDGE](LevelPack/solo-s01.png)
+
+![S02 BASIN](LevelPack/solo-s02.png)
+
+![S03 LADDER](LevelPack/solo-s03.png)
+
+单人关的轨道墙用 `rail=True`：目标格是通路而不是封闭壁龛，墙块沿轨道滑开，不强制壁龛密封。
 
 ### 2.1 按截图红框打通的位置
 
@@ -94,22 +112,22 @@
 - 配重箱在两个不同方向的死路里；P1 要换两次轴。
 - 这是最长的一张；如果试玩太累，先删扫障。
 
-## 4. 选关实现
+## 4. 模式选择与选关
 
-- `GameManager.StartAt(int index)`：从主菜单直接开始指定关卡。
-- `LevelManager.TitleAt(index)`：选关按钮显示关卡名。
-- `MazeHud` 新增 `Select level` 按钮和 `level-select` 面板：5 个按钮 + Back；支持鼠标点击和原有 F1/F2 倾斜菜单导航。
-- 选关面板只在主菜单可用；开始关卡后自动关闭；Back 或 F2 返回菜单。
-- 场景没有重建（UI 资源由 `TiltMazeCoop.unity` 的 UIDocument 引用，脚本热加载即可）。
+- 主菜单 **Mode** 按钮：`GameManager.SetCoopEnabled(true/false)` 切换 **Co-op / Solo**。
+- `LevelManager` 存 8 块板：5 块 `Coop=true`、3 块 `Coop=false`；`SetMode` 只把当前模式的板放进活动列表，并选中第 0 关。
+- `MazeHud` 的 `Select level` 面板随模式重建：Co-op 5 个按钮、Solo 3 个按钮；支持鼠标点击和原有 F1/F2 倾斜菜单导航。
+- Solo 只用倾斜（WASD/方向键/单块 BearPi），没有球驱动、没有第二块板；Co-op 仍是 A 板倾斜、B 板控球。
+- 场景已重建（8 块板），首次切换模式后 `Select level` 和 HUD 标题会自动更新。
 
 ## 5. 验证
 
-- 路线校验：01/02/04/05 `validate_routes` 通过（所有硬机关未解时终点不可达）；03 逐机关 `validate` 通过。
-- `LevelPackSmoke`：**PASS** —— 选关按钮数量 5、`StartAt(0)`、每关第一个配重箱压按钮/开门、五关终点流转。
-- `LevelPackInspect`：PASS —— 5 关；WARREN 5 block/2 plate/2 door，LATTICE 7/5/5，TERRACES 5/4/4，KNOT 7/5/5。
+- 路线校验：01/02/04/05 `validate_routes` 通过；03 逐机关 `validate` 通过；S01–S03 逐轨道墙 `validate` 通过。
+- `LevelPackSmoke`：**PASS** —— 5 个 Co-op 关卡按钮、切到 Solo 后 3 个按钮、再切回 Co-op、每关第一个机关/门、5+3 关终点流转。
+- `LevelPackInspect`：PASS —— 场景共 8 块板（5 Co-op + 3 Solo），每块都有 tilt/spawn/goal/mechanisms/gadgets。
 - 旧 `TiltMazeSmoke`：PASS（22.6 s），旧场景不受影响。
 
-**还没验证**：新增 2 道门/2 面墙的完整双人实机操作、选关面板实际点击/导航手感、完整双人路线、难度曲线、双 BearPi 实机、门夹球体感。`LevelPackSmoke` 仍只测每关第一个配重箱；新增门的按钮/开门需在实机确认。
+**还没验证**：Solo 三关的实际手感（纯重力滚动、限时门节奏）、双人完整路线、选关面板鼠标/F1 点击手感、双 BearPi 实机、门夹球体感。
 
 ## 6. 调参
 
@@ -126,6 +144,7 @@ python Tools\MapDesign\pack.py            # 生成五张迷宫 + 严格校验 + 
 python Tools\MapDesign\export_catalog.py  # 生成 LevelCatalog.cs
 ```
 
+- `Tools/MapDesign/solo_pack.py`：三张单人关生成器（输出 `SoloLevelCatalog.cs`）
 - `Tools/MapDesign/pack.py`：当前分支迷宫生成器（原 `mazegen.py`）
 - `Tools/MapDesign/strict.py`：逐机关校验
 - `Tools/MapDesign/pack_v1.py` / `pack_v3.py`：旧版归档

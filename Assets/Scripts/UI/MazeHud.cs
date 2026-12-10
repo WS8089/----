@@ -95,12 +95,14 @@ namespace BearPi.TiltMaze
             shell.Q<Button>("menu-back").clicked += game.ReturnToMenu;
             shell.Q<Button>("debug-toggle").clicked += ToggleDiagnostics;
             shell.Q<Button>("game-mode").clicked += () => game.SetDuelEnabled(!game.DuelEnabled);
+            shell.Q<Button>("coop-mode").clicked += () => game.SetCoopEnabled(!game.CoopEnabled);
             shell.Q<Button>("swap-roles").clicked += game.SwapRolesAndRetry;
             keyboardButton.clicked += OnKeyboardClicked;
             motionButton.clicked += OnMotionClicked;
             game.InputModeChanged += OnInputModeChanged;
             shell.RegisterCallback<GeometryChangedEvent>(OnGeometryChanged);
             game.StateChanged += ShowState;
+            levels.ModeChanged += OnLevelModeChanged;
             damage.DurabilityChanged += ShowDurability;
             ShowDurability(damage.Durability, damage.Maximum);
             ShowState(game.State);
@@ -118,6 +120,13 @@ namespace BearPi.TiltMaze
                 }
             }
             if (damage != null) damage.DurabilityChanged -= ShowDurability;
+            if (levels != null) levels.ModeChanged -= OnLevelModeChanged;
+        }
+
+        private void OnLevelModeChanged()
+        {
+            BuildLevelButtons();
+            ShowState(game.State);
         }
 
         private void OnDeviceConnectionChanged(uint deviceId, bool connected, byte role)
@@ -179,6 +188,7 @@ namespace BearPi.TiltMaze
                 ? "Mode: Co-op"
                 : !duel ? "Mode: Solo tilt"
                 : motionCoop ? "Mode: Motion co-op" : "Mode: Keyboard duel";
+            shell.Q<Button>("coop-mode").text = coop ? "Mode: Co-op" : "Mode: Solo";
             shell.Q<Label>("menu-description").text = coop
                 ? "Two boards, one goal. Board A tilts the maze, board B drives the ball. No timer."
                 : duel
@@ -376,7 +386,11 @@ namespace BearPi.TiltMaze
 
             if (state == GameState.MainMenu)
             {
-                if (!game.CoopEnabled)
+                if (game.CoopAvailable)
+                {
+                    AddNav("coop-mode", () => game.SetCoopEnabled(!game.CoopEnabled));
+                }
+                else
                 {
                     AddNav("game-mode", () => game.SetDuelEnabled(!game.DuelEnabled));
                 }
@@ -548,12 +562,12 @@ namespace BearPi.TiltMaze
                 (state is GameState.Failed or GameState.Completed));
             Visible("input-picker", !game.DuelEnabled);
             Visible("scrim", result);
-            shell.Q<Button>("game-mode").style.display =
-                game.CoopEnabled ? DisplayStyle.None : DisplayStyle.Flex;
+            Visible("coop-mode", game.CoopAvailable);
+            Visible("game-mode", !game.CoopAvailable);
             shell.Q<Label>("menu-level").text = level;
             shell.Q<Label>("hud-level").text = game.CoopEnabled
                 ? $"{level}  ·  CO-OP"
-                : game.DuelEnabled ? "BALL vs MAZE" : level;
+                : game.DuelEnabled ? "BALL vs MAZE" : $"{level}  ·  SOLO";
             shell.Q<Label>("ready").text = game.DuelEnabled ? "Both players ready?"
                 : game.CoopEnabled ? "Two boards ready?" : "Get ready";
 

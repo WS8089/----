@@ -20,6 +20,8 @@ namespace BearPi.TiltMaze
         public void Apply(Rigidbody board, Quaternion rotation, Vector3 ballPosition,
             float elapsed, bool reset)
         {
+            if (body == null) body = GetComponent<Rigidbody>();
+            if (body == null) return;
             float phase = Mathf.Repeat(elapsed / period, 1f);
             Vector3 localOffset = kind == MechanismKind.LiftGate
                 ? MechanismMotion.Door(phase) : MechanismMotion.Sweep(phase);

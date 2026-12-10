@@ -44,6 +44,14 @@ namespace BearPi.TiltMaze
 
         private void GetPose(out Vector3 target, out Vector3 direction, out float zoom)
         {
+            if (levels == null || levels.Ball == null || levels.Current == null)
+            {
+                target = Vector3.zero;
+                direction = new Vector3(0f, 21f, -10f);
+                zoom = 10f;
+                return;
+            }
+
             Vector3 ball = levels.Ball.transform.position;
             switch (Mode)
             {

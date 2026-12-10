@@ -10,6 +10,7 @@
             <ui:Label name="menu-level" class="level-name" />
             <ui:Label name="menu-controls" class="hint" />
             <ui:Button name="game-mode" text="Mode: Solo tilt" class="compact game-mode" />
+            <ui:Button name="coop-mode" text="Mode: Co-op" class="compact game-mode hidden" />
             <ui:VisualElement name="input-picker" class="input-picker">
                 <ui:Label text="INPUT" class="eyebrow muted" />
                 <ui:VisualElement class="input-row">
@@ -32,7 +33,7 @@
         <ui:VisualElement name="level-select" class="level-select hidden">
             <ui:VisualElement class="card level-card">
                 <ui:Label text="SELECT LEVEL" class="eyebrow accent" />
-                <ui:Label text="Five branching mechanism mazes." class="description" />
+                <ui:Label text="Choose a mechanism maze." class="description" />
                 <ui:VisualElement name="level-buttons" class="level-grid" />
                 <ui:Button name="level-back" text="Back" class="action secondary" />
             </ui:VisualElement>

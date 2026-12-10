@@ -70,6 +70,16 @@ namespace BearPi.TiltMaze.Editor
                         : null;
                     Check(levelButtons != null && levelButtons.childCount == levels.Count,
                         "Level select buttons were not built.");
+                    game.SetCoopEnabled(false);
+                    Check(!game.CoopEnabled && !levels.CoopMode && levels.Count == 3,
+                        "Solo mode did not expose the three solo levels.");
+                    Check(levelButtons.childCount == 3,
+                        "Level select did not rebuild for solo mode.");
+                    game.SetCoopEnabled(true);
+                    Check(game.CoopEnabled && levels.CoopMode && levels.Count == 5,
+                        "Co-op mode did not restore the five co-op levels.");
+                    Check(levelButtons.childCount == 5,
+                        "Level select did not rebuild for co-op mode.");
                     game.StartAt(0);
                     step = 1;
                     return;
@@ -170,14 +180,40 @@ namespace BearPi.TiltMaze.Editor
                     if (game.State != GameState.Completed) return;
                     if (!levels.HasNext)
                     {
-                        Finish(0, $"LEVEL PACK SMOKE PASS: {levels.Count} levels, " +
-                                  "first gadget per level and goal flow.");
+                        // Final pass: verify the solo pack exposes three levels
+                        // and that a solo board can reach its goal.
+                        game.ReturnToMenu();
+                        game.SetCoopEnabled(false);
+                        Check(!game.CoopEnabled && levels.Count == 3,
+                            "Solo flow did not expose three levels.");
+                        game.StartAt(0);
+                        step = 6;
                         return;
                     }
 
                     index++;
                     game.NextOrRetry();
                     step = 1;
+                }
+
+                if (step == 6 && game.State == GameState.Playing)
+                {
+                    ball.SetActivePhysics(true);
+                    ball.Body.linearVelocity = Vector3.zero;
+                    ball.Body.angularVelocity = Vector3.zero;
+                    var goal = levels.Current.Goal.transform.position;
+                    ball.Body.position = goal + Vector3.up * 0.45f;
+                    waitUntil = Time.time + 6f;
+                    step = 7;
+                    return;
+                }
+
+                if (step == 7 && Time.time >= waitUntil)
+                {
+                    Check(game.State == GameState.Completed,
+                        $"Solo level did not complete: {game.State}.");
+                    Finish(0, "LEVEL PACK SMOKE PASS: 5 co-op + 3 solo levels, " +
+                              "gadgets and goal flow.");
                 }
             }
             catch (Exception exception)
