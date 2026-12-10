@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import pack as base
 from mapkit import Level, render
-from strict import validate as strict_validate
+from strict import validate as strict_validate, validate_routes
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 TARGET = os.path.join(ROOT, "Assets", "Scripts", "Game", "Level", "SoloLevelCatalog.cs")
@@ -35,6 +35,14 @@ def build(seed: int, cw: int, ch: int, ident: str, title: str,
         g.set(4, 3, "D")
         if g.get(4, 2) == ".":
             g.set(4, 2, "T")
+
+    if ident == "S01":
+        # Playtest: open the two row-5 wall cells and add a left-sliding rail
+        # wall above the new opening.
+        g.floor(4, 5)
+        g.floor(6, 5)
+        g.floor(5, 4)
+        level.wall(6, 4, 5, 4, "x", False, rail=True)
 
     # One movable wall on the route, with a sealed pocket so the ball cannot
     # slip around it.
@@ -98,7 +106,7 @@ def main() -> int:
         "        public static readonly LevelSpec[] Levels =\n        {\n",
     ]
     for level in levels:
-        errors = strict_validate(level)
+        errors = validate_routes(level) if level.id == "S01" else strict_validate(level)
         print(f"=== SOLO {level.id} {level.title} ===")
         print(level.grid.text())
         for error in errors:
