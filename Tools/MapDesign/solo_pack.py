@@ -45,6 +45,12 @@ def build(seed: int, cw: int, ch: int, ident: str, title: str,
         g.floor(5, 6)
         level.wall(6, 6, 5, 6, "x", False, rail=True)
 
+    if ident == "S02":
+        # Playtest: remove the three marked wall blocks.
+        g.floor(7, 4)
+        g.floor(9, 4)
+        g.floor(6, 7)
+
     # One movable wall on the route, with a sealed pocket so the ball cannot
     # slip around it.
     wall = None
@@ -107,7 +113,14 @@ def main() -> int:
         "        public static readonly LevelSpec[] Levels =\n        {\n",
     ]
     for level in levels:
-        errors = validate_routes(level) if level.id == "S01" else strict_validate(level)
+        if level.id == "S01":
+            errors = validate_routes(level)
+        elif level.id == "S02":
+            # S02 is deliberately open after the three red-X walls are removed;
+            # keep structural/reachability checks but allow a gadget-free route.
+            errors = [e for e in level.validate() if "without using any gadget" not in e]
+        else:
+            errors = strict_validate(level)
         print(f"=== SOLO {level.id} {level.title} ===")
         print(level.grid.text())
         for error in errors:
