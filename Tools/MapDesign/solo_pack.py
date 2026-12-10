@@ -46,10 +46,17 @@ def build(seed: int, cw: int, ch: int, ident: str, title: str,
         level.wall(6, 6, 5, 6, "x", False, rail=True)
 
     if ident == "S02":
-        # Playtest: remove the three marked wall blocks.
+        # Playtest: remove the three marked wall blocks, then add two
+        # upward-sliding rail walls at the new X marks and a yellow timed gate
+        # at the red circle.
         g.floor(7, 4)
         g.floor(9, 4)
         g.floor(6, 7)
+        g.floor(6, 6)
+        g.floor(6, 8)
+        g.set(7, 4, "D")
+        level.wall(6, 7, 6, 6, "z", False, rail=True)
+        level.wall(6, 8, 6, 7, "z", False, rail=True)
 
     # One movable wall on the route, with a sealed pocket so the ball cannot
     # slip around it.

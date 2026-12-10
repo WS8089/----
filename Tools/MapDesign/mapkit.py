@@ -181,7 +181,7 @@ class Level:
                 errors.append(f"wall home {x},{y} has no marker")
             if not (0 <= mx < self.grid.w and 0 <= my < self.grid.h):
                 errors.append(f"wall {x},{y} pocket out of bounds")
-            elif rows[my][mx] not in ".m":
+            elif not wall.get("rail", False) and rows[my][mx] not in ".m":
                 errors.append(f"wall {x},{y} pocket {mx},{my} is not floor: {rows[my][mx]!r}")
         for crate in self.crates:
             (hx, hy), (bx, by) = crate["home"], crate["plate"]

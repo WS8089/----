@@ -39,11 +39,11 @@ namespace BearPi.TiltMaze
                     "#################",
                     "####T..#....G####",
                     "####D#.#.###.####",
-                    "####.#.......####",
+                    "####.#.D.....####",
                     "####.#.###.######",
-                    "####.#...#...####",
-                    "####.#.#.###D####",
-                    "####.....#..T####",
+                    "####.#m..#...####",
+                    "####.#M#.###D####",
+                    "####..M..#..T####",
                     "####.#####D#.####",
                     "####S.MIWW.#.####",
                     "######m##########",
@@ -51,6 +51,8 @@ namespace BearPi.TiltMaze
                 },
                 new[]
                 {
+                    new GadgetSpec(GadgetType.Wall, 6, 7, 6, 6, false),
+                    new GadgetSpec(GadgetType.Wall, 6, 8, 6, 7, false),
                     new GadgetSpec(GadgetType.Wall, 6, 10, 6, 11, false),
                 }),
 
