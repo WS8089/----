@@ -28,6 +28,14 @@ def build(seed: int, cw: int, ch: int, ident: str, title: str,
     if not path:
         raise RuntimeError(f"{ident}: no path")
 
+    # Playtest: open the upper-left wall and put a timed gate + sweeper on the
+    # new shortcut so the level is not a single solution corridor.
+    if ident in {"S01", "S02"}:
+        g.floor(4, 3)
+        g.set(4, 3, "D")
+        if g.get(4, 2) == ".":
+            g.set(4, 2, "T")
+
     # One movable wall on the route, with a sealed pocket so the ball cannot
     # slip around it.
     wall = None

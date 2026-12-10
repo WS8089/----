@@ -10,6 +10,7 @@ namespace BearPi.TiltMaze
         [SerializeField, Min(1f)] private float maximum = 100f;
         [SerializeField, Min(0f)] private float impactThreshold = 3.65f;
         [SerializeField, Min(0f)] private float damagePerUnitSpeed = 8.5f;
+        [SerializeField, Range(0.1f, 1f)] private float impactDamageScale = 0.8f;
         [SerializeField, Min(0f)] private float impactInterval = 0.28f;
         private float nextImpact;
         private float nextTrap;
@@ -53,7 +54,7 @@ namespace BearPi.TiltMaze
             {
                 nextImpact = Time.time + impactInterval;
                 nextContact = Time.time + 0.2f;
-                damage = (frontal - impactThreshold) * damagePerUnitSpeed;
+                damage = (frontal - impactThreshold) * damagePerUnitSpeed * impactDamageScale;
                 feedback.Publish(FeedbackKind.HeavyImpact, point, Mathf.Clamp01(frontal / 8f));
             }
             else if (frontal >= 1.15f && Time.time >= nextContact)
