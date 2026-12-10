@@ -391,7 +391,7 @@ def _markers(draw, level: Level, ox, oy):
                                      outline=COLORS["mint"], width=w)
                     else:
                         draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=COLORS["mint"])
-            elif ch == "D":
+            elif ch in ("D", "d"):
                 draw.rectangle((cx - 26, cy - 6, cx + 26, cy + 22), fill=COLORS["amber_dim"])
                 draw.line((cx - 26, cy - 8, cx + 26, cy - 8), fill=COLORS["amber"], width=5)
                 draw.line((cx - 18, cy - 34, cx - 18, cy - 8), fill=COLORS["amber"], width=3)

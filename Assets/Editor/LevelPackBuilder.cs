@@ -228,15 +228,26 @@ namespace BearPi.TiltMaze.Editor
                     "drag", kind == TerrainKind.Water ? 2.8f : 0f,
                     "lateralSlip", kind == TerrainKind.Wet ? 0.75f : 0f);
 
-                if (tile == 'D')
+                if (tile == 'D' || tile == 'd')
                 {
+                    bool alongZ = tile == 'd';
                     actuators.Add(Actuator("Timed gate", MechanismKind.LiftGate,
                         point + Vector3.up * 0.42f, Vector3.up * 1.48f,
-                        new Vector3(1.69f, 0.84f, 0.25f), mats.gold, 6.3f, 0f));
-                    Primitive("Gate jamb", PrimitiveType.Cube, details,
-                        point + new Vector3(-0.89f, 0.63f, 0f), new Vector3(0.13f, 1.28f, 0.44f), mats.gold);
-                    Primitive("Gate jamb", PrimitiveType.Cube, details,
-                        point + new Vector3(0.89f, 0.63f, 0f), new Vector3(0.13f, 1.28f, 0.44f), mats.gold);
+                        new Vector3(1.69f, 0.84f, 0.25f), mats.gold, 6.3f, 0f, alongZ));
+                    if (alongZ)
+                    {
+                        Primitive("Gate jamb", PrimitiveType.Cube, details,
+                            point + new Vector3(0f, 0.63f, -0.89f), new Vector3(0.44f, 1.28f, 0.13f), mats.gold);
+                        Primitive("Gate jamb", PrimitiveType.Cube, details,
+                            point + new Vector3(0f, 0.63f, 0.89f), new Vector3(0.44f, 1.28f, 0.13f), mats.gold);
+                    }
+                    else
+                    {
+                        Primitive("Gate jamb", PrimitiveType.Cube, details,
+                            point + new Vector3(-0.89f, 0.63f, 0f), new Vector3(0.13f, 1.28f, 0.44f), mats.gold);
+                        Primitive("Gate jamb", PrimitiveType.Cube, details,
+                            point + new Vector3(0.89f, 0.63f, 0f), new Vector3(0.13f, 1.28f, 0.44f), mats.gold);
+                    }
                 }
                 if (tile == 'T')
                 {
@@ -587,17 +598,21 @@ namespace BearPi.TiltMaze.Editor
         }
 
         private static MechanismActuator Actuator(string name, MechanismKind kind, Vector3 anchor,
-            Vector3 startOffset, Vector3 scale, Material material, float period, float damage)
+            Vector3 startOffset, Vector3 scale, Material material, float period, float damage,
+            bool alongZ = false)
         {
             var item = new GameObject(name);
             item.transform.position = anchor + startOffset;
+            var localRotation = alongZ ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity;
+            item.transform.rotation = localRotation;
             Primitive("Body", PrimitiveType.Cube, item.transform, Vector3.zero, scale, material, true);
             var body = item.AddComponent<Rigidbody>();
             body.isKinematic = true;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             var actuator = item.AddComponent<MechanismActuator>();
-            Assign(actuator, "kind", kind, "boardAnchor", anchor, "period", period, "trapDamage", damage);
+            Assign(actuator, "kind", kind, "boardAnchor", anchor, "period", period,
+                "trapDamage", damage, "localRotation", localRotation);
             return actuator;
         }
 
@@ -695,6 +710,7 @@ namespace BearPi.TiltMaze.Editor
                     case string text: property.stringValue = text; break;
                     case Vector3 v3: property.vector3Value = v3; break;
                     case Vector2 v2: property.vector2Value = v2; break;
+                    case Quaternion q: property.quaternionValue = q; break;
                     case System.Enum choice: property.enumValueIndex = System.Convert.ToInt32(choice); break;
                     default: property.objectReferenceValue = (Object)fields[i + 1]; break;
                 }

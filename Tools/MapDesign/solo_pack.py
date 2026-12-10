@@ -54,7 +54,7 @@ def build(seed: int, cw: int, ch: int, ident: str, title: str,
         g.floor(6, 7)
         g.floor(6, 6)
         g.floor(6, 8)
-        g.set(7, 4, "D")
+        g.set(7, 4, "d")
         level.wall(6, 7, 6, 6, "z", False, rail=True)
         level.wall(6, 8, 6, 7, "z", False, rail=True)
 
