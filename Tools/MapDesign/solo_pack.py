@@ -37,12 +37,13 @@ def build(seed: int, cw: int, ch: int, ident: str, title: str,
             g.set(4, 2, "T")
 
     if ident == "S01":
-        # Playtest: open the two row-5 wall cells and add a left-sliding rail
-        # wall above the new opening.
+        # Playtest: open the two row-5 wall cells; the left-sliding rail wall
+        # sits two cells lower, at (6,6) -> (5,6).
         g.floor(4, 5)
         g.floor(6, 5)
-        g.floor(5, 4)
-        level.wall(6, 4, 5, 4, "x", False, rail=True)
+        g.floor(6, 6)
+        g.floor(5, 6)
+        level.wall(6, 6, 5, 6, "x", False, rail=True)
 
     # One movable wall on the route, with a sealed pocket so the ball cannot
     # slip around it.
