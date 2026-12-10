@@ -62,6 +62,7 @@ namespace BearPi.TiltMaze.Editor
                     Check(game != null && levels != null && ball != null && mock != null,
                         "Scene references are missing.");
                     Check(game.CoopEnabled && !game.DuelEnabled, "Scene is not in co-op mode.");
+                    Check(game.MotionCoopAvailable, "Co-op Motion (UDP) is unavailable.");
                     Check(levels.Count == 5, $"Expected 5 levels, got {levels.Count}.");
                     Check(game.State == GameState.MainMenu, "Scene did not start at the main menu.");
                     var document = UnityEngine.Object.FindAnyObjectByType<UIDocument>();

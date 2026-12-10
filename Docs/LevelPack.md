@@ -18,7 +18,7 @@
 1. Unity 里等编译完，打开 `Assets/Scenes/TiltMazeCoop.unity`，或菜单 **Tilt Maze → Open Co-op Scene**。
 2. 主菜单 **Mode** 按钮切换 **Co-op / Solo**：Co-op 5 关、Solo 3 关；**Select level** 随模式重建按钮。
 3. Play → 选模式/关卡 → **Start**（或直接点关卡按钮进入）。
-4. 键盘：**Solo 只用 WASD/方向键倾斜**，让球滚到终点；**Co-op** WASD 控球 / 方向键倾斜，双板 A 板倾斜、B 板控球。
+4. 键盘：**Solo 只用 WASD/方向键倾斜**，让球滚到终点；**Co-op** WASD 控球 / 方向键倾斜。双人也可以选 **Motion (2 boards)**：A 板倾斜、B 板控球，两块 BearPi 都走 UDP。
 5. 合作/单人均不计时；未选中的棋盘在 Hierarchy 里默认停用，切关自动打开。
 
 ## 1. 五种分支迷宫
@@ -118,6 +118,7 @@
 - `LevelManager` 存 8 块板：5 块 `Coop=true`、3 块 `Coop=false`；`SetMode` 只把当前模式的板放进活动列表，并选中第 0 关。
 - `MazeHud` 的 `Select level` 面板随模式重建：Co-op 5 个按钮、Solo 3 个按钮；支持鼠标点击和原有 F1/F2 倾斜菜单导航。
 - Solo 只用倾斜（WASD/方向键/单块 BearPi），没有球驱动、没有第二块板；Co-op 仍是 A 板倾斜、B 板控球。
+- Co-op 的 INPUT 可选 **Keyboard** 或 **Motion (2 boards)**；Motion 需要两块 BearPi 都连上，未连够时按钮会提示 “Connect two boards first”。
 - 场景已重建（8 块板），首次切换模式后 `Select level` 和 HUD 标题会自动更新。
 
 ## 5. 验证

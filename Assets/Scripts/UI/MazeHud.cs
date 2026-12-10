@@ -184,6 +184,7 @@ namespace BearPi.TiltMaze
             bool motionCoop = (duel || coop) && game.MotionCoopAvailable && !keyboard;
             shell.Q<Label>("timer-caption").text = duel ? "TIME LEFT" : "TIME";
             motionButton.SetEnabled(!game.TwoPlayer || game.MotionCoopAvailable);
+            motionButton.text = coop ? "Motion (2 boards)" : "Motion (UDP)";
             shell.Q<Button>("game-mode").text = coop
                 ? "Mode: Co-op"
                 : !duel ? "Mode: Solo tilt"
@@ -225,7 +226,7 @@ namespace BearPi.TiltMaze
                     shell.Q<Label>("menu-controls").text = roles;
                     shell.Q<Label>("controls").text =
                         $"Ball {bindings.BallKeys}  ·  Maze {bindings.TiltKeys}  ·  V view";
-                    inputStatus.text = "WASD drives the ball · arrow keys tilt the maze";
+                    inputStatus.text = "WASD drives the ball · arrows tilt · or connect two boards and choose Motion (2 boards)";
                 }
                 return;
             }

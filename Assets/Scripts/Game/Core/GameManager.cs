@@ -42,10 +42,22 @@ namespace BearPi.TiltMaze
         public bool CoopAvailable => levels != null && levels.HasCoopLevels;
         public bool SoloAvailable => levels != null && levels.HasSoloLevels;
         public bool TwoPlayer => duelEnabled || coopEnabled;
-        public bool MotionCoopAvailable => dualUdpInput != null;
+        public bool MotionCoopAvailable => dualUdpInput != null ||
+            (TwoPlayer && preferMotionCoop && udpInput != null);
         public float TimeRemaining => Mathf.Max(0f, roundDuration - Elapsed);
         public float RoundDuration => roundDuration;
         private int RequiredBoards => coopEnabled ? 2 : 1;
+
+        /// <summary>
+        /// Co-op always gets the dual-board adapter so the Motion (UDP) button
+        /// is available before the two boards connect.
+        /// </summary>
+        private void EnsureDualInput()
+        {
+            if (dualUdpInput != null || !preferMotionCoop || udpInput == null) return;
+            dualUdpInput = gameObject.AddComponent<DualUdpInputSource>();
+            dualUdpInput.Initialize(udpInput);
+        }
 
         private void Start()
         {
@@ -56,11 +68,7 @@ namespace BearPi.TiltMaze
 
             if (!levels.SetMode(coopEnabled)) coopEnabled = levels.CoopMode;
 
-            if (TwoPlayer && preferMotionCoop && udpInput != null)
-            {
-                if (dualUdpInput == null) dualUdpInput = gameObject.AddComponent<DualUdpInputSource>();
-                dualUdpInput.Initialize(udpInput);
-            }
+            EnsureDualInput();
 
             keyboardInput?.ConfigureDuel(TwoPlayer);
             if (TwoPlayer && inputSource is not MockInputSource)
@@ -97,6 +105,7 @@ namespace BearPi.TiltMaze
         /// </summary>
         public bool SetInputMode(InputMode mode)
         {
+            if (TwoPlayer && mode == InputMode.Motion) EnsureDualInput();
             if (TwoPlayer && mode == InputMode.Motion &&
                 (dualUdpInput == null || udpInput == null ||
                  udpInput.FreshDeviceCount < RequiredBoards))
