@@ -23,14 +23,16 @@ namespace BearPi.TiltMaze
 
         public void ResetMechanisms()
         {
+            if (tilt == null || ball == null) return;
             elapsed = 0f;
             foreach (var actuator in actuators)
-                actuator.Apply(tilt.Body, tilt.CommandedRotation, ball.Body.position, elapsed, true);
+                if (actuator != null)
+                    actuator.Apply(tilt.Body, tilt.CommandedRotation, ball.Body.position, elapsed, true);
         }
 
         private void FixedUpdate()
         {
-            if (!tilt.AcceptingTilt) return;
+            if (tilt == null || ball == null || !tilt.AcceptingTilt) return;
             elapsed += Time.fixedDeltaTime;
             foreach (var actuator in actuators)
                 actuator.Apply(tilt.Body, tilt.CommandedRotation, ball.Body.position, elapsed, false);

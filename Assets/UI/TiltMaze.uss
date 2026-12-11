@@ -230,3 +230,30 @@
     border-color: #ff8a8a;
     color: #ffd9d9;
 }
+
+.level-select {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(3, 11, 16, 0.88);
+}
+.level-card {
+    width: 430px;
+    padding: 24px;
+}
+.level-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 10px 0 4px 0;
+}
+.level-button {
+    width: 182px;
+    margin: 4px;
+    font-size: 14px;
+}
+.narrow .level-card { width: 330px; }
+.narrow .level-button { width: 140px; }

@@ -9,6 +9,7 @@ namespace BearPi.TiltMaze
     {
         [SerializeField] private MechanismKind kind;
         [SerializeField] private Vector3 boardAnchor;
+        [SerializeField] private Quaternion localRotation = Quaternion.identity;
         [SerializeField, Min(0.1f)] private float period = 5f;
         [SerializeField, Min(0f)] private float trapDamage;
         private Rigidbody body;
@@ -20,6 +21,8 @@ namespace BearPi.TiltMaze
         public void Apply(Rigidbody board, Quaternion rotation, Vector3 ballPosition,
             float elapsed, bool reset)
         {
+            if (body == null) body = GetComponent<Rigidbody>();
+            if (body == null) return;
             float phase = Mathf.Repeat(elapsed / period, 1f);
             Vector3 localOffset = kind == MechanismKind.LiftGate
                 ? MechanismMotion.Door(phase) : MechanismMotion.Sweep(phase);
@@ -38,13 +41,14 @@ namespace BearPi.TiltMaze
             }
 
             Vector3 world = board.position + rotation * (boardAnchor + localOffset);
+            Quaternion worldRotation = rotation * localRotation;
             if (reset)
             {
                 body.position = world;
-                body.rotation = rotation;
+                body.rotation = worldRotation;
                 return;
             }
-            body.Move(world, rotation);
+            body.Move(world, worldRotation);
         }
     }
 }
